@@ -1003,9 +1003,27 @@ class external extends external_api {
         $responses = $params['responses'];
         $complete = $params['complete'];
 
+        // Responses can only be saved while the activity is ready and open, and by a user who can participate.
+        $threesixo = api::get_instance($threesixtyid);
+        if (!api::is_ready($threesixo) || api::is_open($threesixo) !== true) {
+            throw new moodle_exception('errorinstancenotopen', 'mod_threesixo');
+        }
+        if (api::can_respond($threesixo, $USER->id, $context) !== true) {
+            throw new moodle_exception('errorcannotparticipate', 'mod_threesixo');
+        }
+
         // Make sure that the user can provide feedback to the feedback recipient in the submission before saving the responses.
-        if (!api::can_provide_feedback_to_user($cm, $touserid)) {
+        if (!api::can_provide_feedback_to_user($cm, $touserid, $threesixo)) {
             throw new moodle_exception('errorcannotprovidefeedbacktouser', 'threesixo');
+        }
+
+        // The responses belong to the user's own submission to the recipient, which must still be open to changes.
+        $submission = api::get_submission_by_params($threesixtyid, $USER->id, $touserid);
+        if (!$submission) {
+            throw new moodle_exception('errorcannotprovidefeedbacktouser', 'threesixo');
+        }
+        if (!api::can_change_submission($threesixo, $submission)) {
+            throw new moodle_exception('errorfeedbackcannotbechanged', 'mod_threesixo');
         }
 
         $responsesarray = [];
@@ -1025,7 +1043,7 @@ class external extends external_api {
                 }
             }
 
-            if ($complete && $submission = api::get_submission_by_params($threesixtyid, $USER->id, $touserid)) {
+            if ($complete) {
                 // Anonymise responses, if necessary.
                 $result &= api::anonymise_responses($threesixtyid, $USER->id, $touserid);
                 // Mark the submission of this feedback to the target user as completed.

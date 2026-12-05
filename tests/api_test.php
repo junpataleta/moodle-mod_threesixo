@@ -986,4 +986,36 @@ final class api_test extends advanced_testcase {
         $this->assertTrue(api::can_edit_others_question($question));
         $this->assertTrue(api::can_delete_others_question($question));
     }
+
+    /**
+     * Data provider for test_can_change_submission().
+     *
+     * @return array
+     */
+    public static function can_change_submission_provider(): array {
+        return [
+            'Pending' => [false, api::STATUS_PENDING, true],
+            'In progress' => [false, api::STATUS_IN_PROGRESS, true],
+            'Completed' => [false, api::STATUS_COMPLETE, true],
+            'Declined' => [false, api::STATUS_DECLINED, false],
+            'Anonymous, pending' => [true, api::STATUS_PENDING, true],
+            'Anonymous, in progress' => [true, api::STATUS_IN_PROGRESS, true],
+            'Anonymous, completed' => [true, api::STATUS_COMPLETE, false],
+            'Anonymous, declined' => [true, api::STATUS_DECLINED, false],
+        ];
+    }
+
+    /**
+     * Test whether the responses of a submission can still be changed.
+     *
+     * @param bool $anonymous Whether the activity is anonymous.
+     * @param int $status The status of the submission.
+     * @param bool $expected The expected result.
+     */
+    #[DataProvider('can_change_submission_provider')]
+    public function test_can_change_submission(bool $anonymous, int $status, bool $expected): void {
+        $threesixo = (object) ['anonymous' => (int) $anonymous];
+        $submission = (object) ['status' => $status];
+        $this->assertSame($expected, api::can_change_submission($threesixo, $submission));
+    }
 }

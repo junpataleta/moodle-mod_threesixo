@@ -62,6 +62,10 @@ if (api::can_respond($threesixty, $USER->id, $context) !== true) {
     throw new moodle_exception('errorcannotparticipate', 'mod_threesixo', $returnurl);
 }
 
+if (!api::can_change_submission($threesixty, $submission)) {
+    throw new moodle_exception('errorfeedbackcannotbechanged', 'mod_threesixo', $returnurl);
+}
+
 $PAGE->set_context($context);
 $PAGE->set_cm($cm, $course);
 $PAGE->set_pagelayout('incourse');
