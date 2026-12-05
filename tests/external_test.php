@@ -17,6 +17,7 @@
 namespace mod_threesixo;
 
 use advanced_testcase;
+use external_api;
 use mod_threesixo_generator;
 use moodle_exception;
 use required_capability_exception;
@@ -677,6 +678,64 @@ final class external_test extends advanced_testcase {
     }
 
     /**
+     * Test getting questions.
+     *
+     * @covers ::get_questions
+     * @runInSeparateProcess
+     */
+    public function test_get_questions(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $this->setAdminUser();
+
+        $course = $generator->create_course();
+        $threesixo = $generator->create_module('threesixo', ['course' => $course->id], [
+            'ratedquestions' => ['Question 0'],
+            'commentquestions' => [],
+        ]);
+        $threesixogenerator = $generator->get_plugin_generator('mod_threesixo');
+        $threesixogenerator->create_question(['question' => 'Question 1', 'type' => api::QTYPE_RATED]);
+        $threesixogenerator->create_question(['question' => 'Question 2', 'type' => api::QTYPE_COMMENT]);
+
+        $result = external::get_questions($threesixo->id, false);
+        $result = external_api::clean_returnvalue(external::get_questions_returns(), $result);
+
+        $this->assertArrayHasKey('questions', $result);
+        $this->assertEqualsCanonicalizing(['Question 0', 'Question 1', 'Question 2'], array_column($result['questions'], 'question'));
+    }
+
+    /**
+     * Only users who can edit the items of an activity can browse the question bank for it.
+     *
+     * @covers ::get_questions
+     * @runInSeparateProcess
+     */
+    public function test_get_questions_without_capability(): void {
+        $this->resetAfterTest();
+        [$threesixo, $s1] = $this->setup_feedback_instance(false);
+
+        $this->setUser($s1);
+        $this->expectException(\required_capability_exception::class);
+        external::get_questions($threesixo->id);
+    }
+
+    /**
+     * The items of an activity can only be fetched by users who can access it.
+     *
+     * @covers ::get_items
+     * @runInSeparateProcess
+     */
+    public function test_get_items_without_access(): void {
+        $this->resetAfterTest();
+        [$threesixo] = $this->setup_feedback_instance(false);
+
+        // A user who is not enrolled in the course.
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->expectException(\require_login_exception::class);
+        external::get_items($threesixo->id);
+    }
+
+    /**
      * Responses are only accepted from users who take part in the activity.
      *
      * @covers ::save_responses
@@ -700,5 +759,21 @@ final class external_test extends advanced_testcase {
         $this->expectException(moodle_exception::class);
         $this->expectExceptionMessage(get_string('errorcannotparticipate', 'mod_threesixo'));
         external::save_responses($threesixo->id, $s2->id, $this->get_all_responses($threesixo->id), false);
+    }
+
+    /**
+     * The participants of an activity can fetch its items.
+     *
+     * @covers ::get_items
+     * @runInSeparateProcess
+     */
+    public function test_get_items_as_participant(): void {
+        $this->resetAfterTest();
+        [$threesixo, $s1] = $this->setup_feedback_instance(false);
+
+        $this->setUser($s1);
+        $result = external::get_items($threesixo->id);
+        $result = external_api::clean_returnvalue(external::get_items_returns(), $result);
+        $this->assertSame(['R1', 'R2', 'C1'], array_column($result['items'], 'question'));
     }
 }

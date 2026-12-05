@@ -58,6 +58,7 @@ class external extends external_api {
      */
     public static function get_questions_parameters() {
         return new external_function_parameters([
+            'threesixtyid' => new external_value(PARAM_INT, 'The ID of the 360-degree feedback the questions are picked for.'),
             'ownquestions' => new external_value(
                 PARAM_BOOL,
                 'Whether to fetch only the questions created by the user.',
@@ -70,17 +71,26 @@ class external extends external_api {
     /**
      * Fetches the questions from the 360-degree feedback question bank.
      *
+     * @param int $threesixtyid The ID of the 360-degree feedback the questions are picked for.
      * @param bool $ownquestions Whether to fetch only the questions created by the user.
      * @return array
      */
-    public static function get_questions(bool $ownquestions): array {
+    public static function get_questions(int $threesixtyid, bool $ownquestions = false): array {
         $warnings = [];
 
         [
+            'threesixtyid' => $threesixtyid,
             'ownquestions' => $ownquestions,
         ] = external_api::validate_parameters(self::get_questions_parameters(), [
+            'threesixtyid' => $threesixtyid,
             'ownquestions' => $ownquestions,
         ]);
+
+        // The question bank is used to pick the items of an activity, so only users who can edit them can browse it.
+        $cm = get_coursemodule_from_instance('threesixo', $threesixtyid, 0, false, MUST_EXIST);
+        $context = context_module::instance($cm->id);
+        self::validate_context($context);
+        require_capability('mod/threesixo:edititems', $context);
 
         $questions = api::get_questions($ownquestions);
 
@@ -359,6 +369,11 @@ class external extends external_api {
     public static function get_items($threesixtyid) {
         $warnings = [];
         $params = external_api::validate_parameters(self::get_items_parameters(), ['threesixtyid' => $threesixtyid]);
+
+        $cm = get_coursemodule_from_instance('threesixo', $params['threesixtyid'], 0, false, MUST_EXIST);
+        $context = context_module::instance($cm->id);
+        self::validate_context($context);
+        require_capability('mod/threesixo:view', $context);
 
         $items = api::get_items($params['threesixtyid']);
 
