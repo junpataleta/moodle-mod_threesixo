@@ -206,3 +206,15 @@ Feature: Check the participants list of a 360-degree feedback instance in variou
     And I am on the "review1" activity page logged in as "student1"
     When I click on "Decline" "link" in the "Student 2" "table_row"
     Then the "Decline feedback" "dialogue" should meet accessibility standards
+
+  @javascript
+  Scenario: A participant can decline to give feedback
+    Given the following "activities" exist:
+      | activity  | name          | intro            | course | idnumber | with_self_review | participantrolename | anonymous |
+      | threesixo | Team feedback | Test description | C1     | review1  | 0                | student             | 1         |
+    And I am on the "review1" activity page logged in as "student1"
+    When I click on "Decline" "link" in the "Student 2" "table_row"
+    And I set the field "Please provide a reason why you are declining this feedback." to "We have not worked together"
+    And I click on "Save changes" "button" in the "Decline feedback" "dialogue"
+    Then I should see "Declined" in the "Student 2" "table_row"
+    And "Decline" "link" should not exist in the "Student 2" "table_row"
