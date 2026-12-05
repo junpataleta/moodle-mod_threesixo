@@ -749,6 +749,12 @@ class external extends external_api {
         $context = context_module::instance($cm->id);
         self::validate_context($context);
 
+        // Feedback can only be declined while it can still be changed.
+        $threesixo = api::get_instance($submission->threesixo);
+        if (!api::can_change_submission($threesixo, $submission)) {
+            throw new moodle_exception('errorfeedbackcannotbechanged', 'mod_threesixo');
+        }
+
         $result = api::decline_feedback($statusid, $reason);
         return [
             'result' => $result,
