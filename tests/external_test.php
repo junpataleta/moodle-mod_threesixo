@@ -54,7 +54,10 @@ final class external_test extends advanced_testcase {
         $result = external_api::clean_returnvalue(external::get_questions_returns(), $result);
 
         $this->assertArrayHasKey('questions', $result);
-        $this->assertEqualsCanonicalizing(['Question 0', 'Question 1', 'Question 2'], array_column($result['questions'], 'question'));
+        $this->assertEqualsCanonicalizing(
+            ['Question 0', 'Question 1', 'Question 2'],
+            array_column($result['questions'], 'question')
+        );
     }
 
     /**
