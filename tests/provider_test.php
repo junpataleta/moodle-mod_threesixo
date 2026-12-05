@@ -254,8 +254,10 @@ final class provider_test extends provider_testcase {
         } else {
             $this->assertEqualsCanonicalizing([$finalised, $unfinalised], $respondents);
         }
-        $this->assertEquals(helper::get_status_string(api::STATUS_COMPLETE),
-            $data->submissions[$submission->id]['status']);
+        $this->assertEquals(
+            helper::get_status_string(api::STATUS_COMPLETE),
+            $data->submissions[$submission->id]['status']
+        );
     }
 
     /**
