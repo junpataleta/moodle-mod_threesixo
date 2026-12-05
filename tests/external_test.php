@@ -658,6 +658,25 @@ final class external_test extends advanced_testcase {
     }
 
     /**
+     * Completed anonymous feedback cannot be declined.
+     *
+     * @covers ::decline_feedback
+     * @runInSeparateProcess
+     */
+    public function test_decline_feedback_after_anonymous_completion(): void {
+        $this->resetAfterTest();
+        [$threesixo, $s1, $s2] = $this->setup_feedback_instance(true);
+        $submission = api::get_submission_by_params($threesixo->id, $s1->id, $s2->id);
+
+        $this->setUser($s1);
+        external::save_responses($threesixo->id, $s2->id, $this->get_all_responses($threesixo->id), true);
+
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('errorfeedbackcannotbechanged', 'mod_threesixo'));
+        external::decline_feedback($submission->id, 'Changed my mind');
+    }
+
+    /**
      * Responses are only accepted from users who take part in the activity.
      *
      * @covers ::save_responses
