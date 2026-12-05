@@ -15,7 +15,7 @@ The maintenance branches document their own series only:
 Each release starts with a one-line summary, which is also used as the title of its GitHub release. The format
 is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [v5.1.3] - 2026-12-05
 
 Stricter checks on who can change and see feedback, and fixes to which answers the report counts.
 
