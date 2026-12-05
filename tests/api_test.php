@@ -617,6 +617,7 @@ final class api_test extends advanced_testcase {
      * Test that the report only counts finalised feedback, and only names respondents when the activity is not anonymous.
      *
      * @dataProvider get_feedback_for_user_provider
+     * @covers ::get_feedback_for_user
      * @param bool $anonymous Whether the instance is anonymous.
      */
     public function test_get_feedback_for_user(bool $anonymous): void {
@@ -659,6 +660,8 @@ final class api_test extends advanced_testcase {
 
     /**
      * Test that the report stops naming respondents once the activity is made anonymous.
+     *
+     * @covers ::get_feedback_for_user
      */
     public function test_get_feedback_for_user_made_anonymous(): void {
         global $DB;
