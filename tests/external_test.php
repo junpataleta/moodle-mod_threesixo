@@ -520,4 +520,166 @@ final class external_test extends advanced_testcase {
         $this->expectExceptionMessage(get_string('errorcannotviewotherresponses', 'mod_threesixo'));
         external::get_responses($threesixo->id, $s1->id, $s2->id);
     }
+
+    /**
+     * Builds a response for every item of a 360-degree feedback instance.
+     *
+     * @param int $threesixoid The 360-degree feedback ID.
+     * @param string $comment The value given to the comment items.
+     * @return array The responses, in the format expected by save_responses().
+     */
+    protected function get_all_responses(int $threesixoid, string $comment = 'Some feedback'): array {
+        $responses = [];
+        foreach (api::get_items($threesixoid) as $item) {
+            $responses[] = [
+                'item' => (int) $item->id,
+                'value' => $item->type == api::QTYPE_RATED ? '5' : $comment,
+            ];
+        }
+        return $responses;
+    }
+
+    /**
+     * A completed submission in an anonymous activity can no longer be changed.
+     *
+     * @covers ::save_responses
+     * @runInSeparateProcess
+     */
+    public function test_save_responses_after_anonymous_completion(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        [$threesixo, $s1, $s2] = $this->setup_feedback_instance(true);
+        $responses = $this->get_all_responses($threesixo->id);
+
+        $this->setUser($s1);
+        external::save_responses($threesixo->id, $s2->id, $responses, true);
+        $count = $DB->count_records('threesixo_response', ['threesixo' => $threesixo->id, 'touser' => $s2->id]);
+
+        try {
+            external::save_responses($threesixo->id, $s2->id, $this->get_all_responses($threesixo->id, 'Changed'), true);
+            $this->fail('A completed anonymous submission should not accept further responses.');
+        } catch (moodle_exception $e) {
+            $this->assertEquals('errorfeedbackcannotbechanged', $e->errorcode);
+        }
+
+        // Nothing was added to or changed in the recipient's feedback.
+        $this->assertEquals($count, $DB->count_records('threesixo_response', [
+            'threesixo' => $threesixo->id,
+            'touser' => $s2->id,
+        ]));
+        $this->assertNotContains('Changed', $DB->get_fieldset('threesixo_response', 'value', ['threesixo' => $threesixo->id]));
+    }
+
+    /**
+     * A completed submission in a non-anonymous activity can still be updated while the activity is open.
+     *
+     * @covers ::save_responses
+     * @runInSeparateProcess
+     */
+    public function test_save_responses_after_completion(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        [$threesixo, $s1, $s2] = $this->setup_feedback_instance(false);
+
+        $this->setUser($s1);
+        external::save_responses($threesixo->id, $s2->id, $this->get_all_responses($threesixo->id), true);
+        $count = $DB->count_records('threesixo_response', ['threesixo' => $threesixo->id, 'touser' => $s2->id]);
+
+        external::save_responses($threesixo->id, $s2->id, $this->get_all_responses($threesixo->id, 'Changed'), true);
+
+        // The responses were updated in place.
+        $this->assertEquals($count, $DB->count_records('threesixo_response', [
+            'threesixo' => $threesixo->id,
+            'touser' => $s2->id,
+        ]));
+        $this->assertContains('Changed', $DB->get_fieldset('threesixo_response', 'value', [
+            'threesixo' => $threesixo->id,
+            'fromuser' => $s1->id,
+        ]));
+    }
+
+    /**
+     * A declined submission does not accept responses.
+     *
+     * @covers ::save_responses
+     * @runInSeparateProcess
+     */
+    public function test_save_responses_after_declining(): void {
+        $this->resetAfterTest();
+        [$threesixo, $s1, $s2] = $this->setup_feedback_instance(false);
+        $submission = api::get_submission_by_params($threesixo->id, $s1->id, $s2->id);
+
+        $this->setUser($s1);
+        external::decline_feedback($submission->id, 'Not working with them');
+
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('errorfeedbackcannotbechanged', 'mod_threesixo'));
+        external::save_responses($threesixo->id, $s2->id, $this->get_all_responses($threesixo->id), false);
+    }
+
+    /**
+     * Data provider for test_save_responses_when_not_open().
+     *
+     * @return array
+     */
+    public static function not_open_provider(): array {
+        return [
+            'Closed' => ['timeclose', -DAYSECS],
+            'Not yet open' => ['timeopen', DAYSECS],
+            'Not ready' => ['status', api::INSTANCE_NOT_READY],
+        ];
+    }
+
+    /**
+     * Responses are only accepted while the activity is ready and open.
+     *
+     * @param string $field The field of the instance to change.
+     * @param int $value The value to set, relative to the current time for the time fields.
+     * @dataProvider not_open_provider
+     * @covers ::save_responses
+     * @runInSeparateProcess
+     */
+    public function test_save_responses_when_not_open(string $field, int $value): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        [$threesixo, $s1, $s2] = $this->setup_feedback_instance(false);
+        if ($field !== 'status') {
+            $value += time();
+        }
+        $DB->set_field('threesixo', $field, $value, ['id' => $threesixo->id]);
+
+        $this->setUser($s1);
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('errorinstancenotopen', 'mod_threesixo'));
+        external::save_responses($threesixo->id, $s2->id, $this->get_all_responses($threesixo->id), false);
+    }
+
+    /**
+     * Responses are only accepted from users who take part in the activity.
+     *
+     * @covers ::save_responses
+     * @runInSeparateProcess
+     */
+    public function test_save_responses_by_non_participant(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        [$threesixo, , $s2] = $this->setup_feedback_instance(false);
+
+        // Only students take part in the activity.
+        $studentrole = $DB->get_field('role', 'id', ['shortname' => 'student'], MUST_EXIST);
+        $DB->set_field('threesixo', 'participantrole', $studentrole, ['id' => $threesixo->id]);
+
+        $generator = $this->getDataGenerator();
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $threesixo->course, 'editingteacher');
+
+        $this->setUser($teacher);
+        $this->expectException(moodle_exception::class);
+        $this->expectExceptionMessage(get_string('errorcannotparticipate', 'mod_threesixo'));
+        external::save_responses($threesixo->id, $s2->id, $this->get_all_responses($threesixo->id), false);
+    }
 }

@@ -849,6 +849,23 @@ class api {
     }
 
     /**
+     * Whether the responses of a submission can still be changed by its respondent.
+     *
+     * Declined submissions cannot be changed, and neither can completed ones in an anonymous activity,
+     * since their responses no longer carry the respondent once they are anonymised.
+     *
+     * @param stdClass $threesixo The 360-degree feedback instance.
+     * @param stdClass $submission The submission record.
+     * @return bool
+     */
+    public static function can_change_submission(stdClass $threesixo, stdClass $submission): bool {
+        if ($submission->status == self::STATUS_DECLINED) {
+            return false;
+        }
+        return !($threesixo->anonymous && $submission->status == self::STATUS_COMPLETE);
+    }
+
+    /**
      * Retrieves the submission record of a respondent's feedback to another user by submission ID.
      *
      * @param int $id The submission ID.
