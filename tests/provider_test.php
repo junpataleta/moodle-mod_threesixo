@@ -21,6 +21,7 @@ use context_system;
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\transform;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use core_privacy\tests\request\content_writer;
@@ -185,6 +186,76 @@ final class provider_test extends provider_testcase {
         ];
         $data = $writer->get_data($subcontext);
         $this->assertEmpty($data);
+    }
+
+    /**
+     * Data provider for test_export_received_feedback().
+     *
+     * @return array
+     */
+    public static function export_received_feedback_provider(): array {
+        return [
+            'Anonymous' => [true],
+            'Not anonymous' => [false],
+        ];
+    }
+
+    /**
+     * Test the export of the feedback that the user has received.
+     *
+     * @param bool $anonymous Whether the feedback is anonymous.
+     * @dataProvider export_received_feedback_provider
+     * @covers ::export_user_data
+     */
+    public function test_export_received_feedback(bool $anonymous): void {
+        global $DB;
+
+        $studentrole = $DB->get_record('role', ['shortname' => 'student'], '*', MUST_EXIST);
+        $this->setup_data($anonymous, $studentrole->id);
+
+        $id = $this->threesixo->id;
+        $cm = get_coursemodule_from_instance('threesixo', $id);
+        $cmcontext = context_module::instance($cm->id);
+
+        // One respondent finalises their feedback for the user, the other one has not finalised theirs yet.
+        [$finalised, $unfinalised] = $this->students;
+        $this->setUser($finalised);
+        $this->give_feedback_to_user($finalised, $this->student->id);
+        $submission = api::get_submission_by_params($id, $finalised, $this->student->id);
+        api::anonymise_responses($id, $finalised, $this->student->id);
+        $this->setUser($unfinalised);
+        $this->give_feedback_to_user($unfinalised, $this->student->id, false);
+
+        $this->export_context_data_for_user($this->student->id, $cmcontext, 'mod_threesixo');
+        /** @var content_writer $writer */
+        $writer = writer::with_context($cmcontext);
+
+        // Only the finalised responses are exported.
+        $data = $writer->get_data([
+            get_string('feedbackreceived', 'mod_threesixo'),
+            get_string('responses', 'mod_threesixo'),
+        ]);
+        $this->assertNotEmpty($data->questions);
+        $expected = $anonymous ? get_string('anonymous', 'mod_threesixo') : transform::user($finalised);
+        foreach ($data->questions as $question) {
+            $this->assertCount(1, $question['responses']);
+            $this->assertEquals($expected, $question['responses'][0]['respondent']);
+        }
+
+        // The submissions only name the respondents if the feedback is not anonymous.
+        $data = $writer->get_data([
+            get_string('feedbackreceived', 'mod_threesixo'),
+            get_string('submissions', 'mod_threesixo'),
+        ]);
+        $this->assertCount(2, $data->submissions);
+        $respondents = array_column($data->submissions, 'respondent');
+        if ($anonymous) {
+            $this->assertEquals(array_fill(0, 2, get_string('anonymous', 'mod_threesixo')), $respondents);
+        } else {
+            $this->assertEqualsCanonicalizing([$finalised, $unfinalised], $respondents);
+        }
+        $this->assertEquals(helper::get_status_string(api::STATUS_COMPLETE),
+            $data->submissions[$submission->id]['status']);
     }
 
     /**
@@ -470,8 +541,9 @@ final class provider_test extends provider_testcase {
      *
      * @param int $participantid The participant ID.
      * @param int $recipientid The recipient ID.
+     * @param bool $complete Whether to finalise the feedback.
      */
-    protected function give_feedback_to_user($participantid, $recipientid) {
+    protected function give_feedback_to_user($participantid, $recipientid, $complete = true) {
         $id = $this->threesixo->id;
 
         $items = api::get_items($this->threesixo->id);
@@ -485,6 +557,6 @@ final class provider_test extends provider_testcase {
         }
         api::save_responses($id, $recipientid, $responses);
         $submission = api::get_submission_by_params($id, $participantid, $recipientid);
-        api::set_completion($submission->id, api::STATUS_COMPLETE);
+        api::set_completion($submission->id, $complete ? api::STATUS_COMPLETE : api::STATUS_IN_PROGRESS);
     }
 }

@@ -160,6 +160,7 @@ class provider implements
                        cm.id as cmid,
                        t.id as threesixo,
                        t.name as threesixoname,
+                       t.anonymous,
                        ts.status,
                        ts.remarks,
                        ts.fromuser,
@@ -200,6 +201,8 @@ class provider implements
             }
             if ($respondent) {
                 $relateduser = transform::user($submission->touser);
+            } else if ($submission->anonymous) {
+                $relateduser = get_string('anonymous', 'mod_threesixo');
             } else {
                 $relateduser = transform::user($submission->fromuser);
             }
@@ -238,6 +241,7 @@ class provider implements
                        cm.id as cmid,
                        t.id as threesixo,
                        t.name as threesixoname,
+                       t.anonymous,
                        ti.position,
                        tq.id as questionid,
                        tq.question,
@@ -266,16 +270,28 @@ class provider implements
         $params = ['modname' => 'threesixo', 'contextlevel' => CONTEXT_MODULE, 'userid' => $user] + $contextparams;
 
         if ($respondent) {
-            $sqluser = 'fromuser';
+            $where = "AND tr.fromuser = :userid";
             $userkey = 'recipient';
             $parent = get_string('feedbackgiven', 'mod_threesixo');
         } else {
-            $sqluser = 'touser';
+            // Like the feedback report, only include the feedback that the respondents have finalised.
+            $where = "AND tr.touser = :userid
+                      AND (tr.fromuser = 0
+                           OR EXISTS (
+                               SELECT 1
+                                 FROM {threesixo_submission} ts
+                                WHERE ts.threesixo = tr.threesixo
+                                  AND ts.fromuser = tr.fromuser
+                                  AND ts.touser = tr.touser
+                                  AND ts.status = :complete
+                           )
+                      )";
+            $params['complete'] = api::STATUS_COMPLETE;
             $userkey = 'respondent';
             $parent = get_string('feedbackreceived', 'mod_threesixo');
         }
         $responsesdata = [];
-        $responsessql = sprintf($sql, "AND tr.{$sqluser} = :userid");
+        $responsessql = sprintf($sql, $where);
         $responses = $DB->get_recordset_sql($responsessql, $params);
         foreach ($responses as $response) {
             $context = context_module::instance($response->cmid);
@@ -289,7 +305,7 @@ class provider implements
             if ($respondent) {
                 $relateduser = transform::user($response->touser);
             } else {
-                if ($response->touser) {
+                if ($response->fromuser && !$response->anonymous) {
                     $relateduser = transform::user($response->fromuser);
                 } else {
                     $relateduser = get_string('anonymous', 'mod_threesixo');
