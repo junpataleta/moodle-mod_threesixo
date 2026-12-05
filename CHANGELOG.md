@@ -17,7 +17,7 @@ is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-A fix to which answers the feedback report counts and whose names it shows.
+Stricter checks on who can change and see feedback, and fixes to which answers the report counts.
 
 ### Fixed
 
@@ -26,6 +26,10 @@ A fix to which answers the feedback report counts and whose names it shows.
   activity had finalised theirs, and in anonymous activities those comments carried the respondent's name.
 - The feedback report no longer names respondents in an anonymous activity, including for answers finalised before
   the activity was made anonymous.
+- Feedback can only be given while the activity is open. Declined feedback, and finalised feedback in an anonymous
+  activity, can no longer be changed.
+- The privacy data export of the feedback someone has received now matches what the feedback report shows.
+- Stricter checks on the actions that manage the activity and on the data it provides.
 
 ## [v5.1.2] - 2026-10-17
 
