@@ -21,11 +21,12 @@
 
 ## Requirements
 
-- **Moodle** 5.1 or later
+- **Moodle** 6.0 or later
 - **PHP** 8.3 or later, matching the parent Moodle installation
 
 > **Version compatibility**
-> - Moodle 5.1 and later: use the current [`main`](https://github.com/junpataleta/moodle-mod_threesixo/tree/main) branch or the latest release
+> - Moodle 6.0 and later: the [`main`](https://github.com/junpataleta/moodle-mod_threesixo/tree/main) branch, which is in development. There is no release for Moodle 6.0 yet
+> - Moodle 5.1–5.3: use the latest v5.1.x release, from the [`501_STABLE`](https://github.com/junpataleta/moodle-mod_threesixo/tree/501_STABLE) branch
 > - Moodle 4.1–4.5: use the latest v4.1.x release, from the [`401_STABLE`](https://github.com/junpataleta/moodle-mod_threesixo/tree/401_STABLE) branch
 > - Moodle 5.0: [`v5.0.4`](https://github.com/junpataleta/moodle-mod_threesixo/releases/tag/v5.0.4) is the last release. Moodle stopped supporting 5.0 on 5 October 2026, so upgrade to Moodle 5.1 or later to keep receiving fixes
 
@@ -36,7 +37,11 @@ Each stable branch gets fixes for as long as Moodle supports the newest version 
 branch only gets security and privacy fixes.
 
 For example, `401_STABLE` gets security and privacy fixes until Moodle 4.5 support ends on 4 October 2027. Sites on
-Moodle 4.1 to 4.4 can use the same releases, but those versions are no longer supported by Moodle.
+Moodle 4.1 to 4.4 can use the same releases, but those versions are no longer supported by Moodle. In the same way,
+`501_STABLE` gets bug fixes until 4 October 2027 and security and privacy fixes until 1 October 2029, following
+Moodle 5.3.
+
+New features go to `main` only.
 
 ## Installation
 

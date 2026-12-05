@@ -24,9 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026062003;        // The current module version (Date: YYYYMMDDXX).
-$plugin->requires  = 2025100600.00;     // Requires Moodle 5.1+.
+$plugin->version   = 2026120500;        // The current module version (Date: YYYYMMDDXX).
+$plugin->requires  = 2026120300.00;     // Requires Moodle 6.0dev (Build: 20261203).
 $plugin->component = 'mod_threesixo';   // Full name of the plugin (used for diagnostics).
 $plugin->cron      = 0;
-$plugin->release = 'v5.1.3';
-$plugin->maturity = MATURITY_STABLE;
+$plugin->release = 'v6.0.0-dev';
+$plugin->maturity = MATURITY_ALPHA;

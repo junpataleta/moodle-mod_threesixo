@@ -2,11 +2,13 @@
 
 All notable changes to the 360-degree feedback activity are documented here.
 
-This is the changelog for the **main** branch, which supports Moodle 5.1 and up. It carries the plugin's full
-release history, so this is the file to read for anything older than the currently maintained series.
+This is the changelog for the **main** branch, where the plugin is developed for Moodle 6.0 and up. It carries the
+plugin's full release history, so this is the file to read for anything older than the currently maintained series.
 
 The maintenance branches document their own series only:
 
+- [501_STABLE](https://github.com/junpataleta/moodle-mod_threesixo/blob/501_STABLE/CHANGELOG.md) for v5.1.x
+  (Moodle 5.1 to 5.3)
 - [401_STABLE](https://github.com/junpataleta/moodle-mod_threesixo/blob/401_STABLE/CHANGELOG.md) for v4.1.x
   (Moodle 4.1 to 4.5)
 - [500_STABLE](https://github.com/junpataleta/moodle-mod_threesixo/blob/500_STABLE/CHANGELOG.md) for v5.0.x
