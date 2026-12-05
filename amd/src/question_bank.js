@@ -341,6 +341,7 @@ function refreshQuestionsList() {
         {
             methodname: 'mod_threesixo_get_questions',
             args: {
+                threesixtyid: threeSixtyId,
                 ownquestions: showOwnQuestions
             }
         }
@@ -409,7 +410,9 @@ const renderQuestionBank = async() => {
     const response = await ajax.call([
         {
             methodname: 'mod_threesixo_get_questions',
-            args: {}
+            args: {
+                threesixtyid: threeSixtyId
+            }
         }
     ])[0];
 

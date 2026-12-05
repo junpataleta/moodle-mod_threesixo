@@ -33,6 +33,9 @@ Feature: Edit the items for the 360-degree feedback questionnaire
     And I set the field "Question text" to "Question 1"
     And I click on "Save changes" "button" in the "Add a new question" "dialogue"
     And I click on "Question 1" "checkbox"
+    And I click on "Only show the questions I created" "checkbox"
+    And I should see "Question 1" in the "Pick a question from the question bank" "dialogue"
+    And I should not see "Has a positive attitude." in the "Pick a question from the question bank" "dialogue"
     When I click on "Save changes" "button" in the "Pick a question from the question bank" "dialogue"
     Then I should see "Question 1" in the "360° feedback questions" "table"
 
