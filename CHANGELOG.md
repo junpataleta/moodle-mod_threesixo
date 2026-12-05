@@ -12,7 +12,7 @@ is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-The last v5.0.x release, with a fix to which answers the feedback report counts and whose names it shows.
+The last v5.0.x release: stricter checks on who can change and see feedback, and fixes to the report's counts.
 
 This is the last release for Moodle 5.0, which Moodle stopped supporting on 5 October 2026. To keep receiving fixes,
 upgrade to Moodle 5.1 or later and to the latest release of the plugin.
@@ -24,6 +24,10 @@ upgrade to Moodle 5.1 or later and to the latest release of the plugin.
   activity had finalised theirs, and in anonymous activities those comments carried the respondent's name.
 - The feedback report no longer names respondents in an anonymous activity, including for answers finalised before
   the activity was made anonymous.
+- Feedback can only be given while the activity is open. Declined feedback, and finalised feedback in an anonymous
+  activity, can no longer be changed.
+- The privacy data export of the feedback someone has received now matches what the feedback report shows.
+- Stricter checks on the actions that manage the activity and on the data it provides.
 
 ## [v5.0.3] - 2026-10-17
 
