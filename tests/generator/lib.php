@@ -100,8 +100,10 @@ class mod_threesixo_generator extends testing_module_generator {
         }
         // Assign questions for this instance.
         api::set_items($threesixo->id, $questionids);
-        // Make this instance ready to the users.
-        api::make_ready($threesixo->id);
+        // Make this instance ready to the users, unless the record asks for it not to be ready yet.
+        if (!isset($record->status) || $record->status != api::INSTANCE_NOT_READY) {
+            api::make_ready($threesixo->id);
+        }
 
         return $threesixo;
     }
