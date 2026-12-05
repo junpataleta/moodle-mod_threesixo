@@ -45,13 +45,22 @@ $PAGE->set_title($title);
 $PAGE->set_heading($course->fullname);
 $PAGE->add_body_class('limitedwidth');
 
-echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('participants', 'mod_threesixo'), 2);
-
 if ($release != -1) {
     // Toggle the released flag.
+    require_sesskey();
     \mod_threesixo\api::toggle_released_flag($threesixty, $release);
+    redirect($PAGE->url);
 }
+
+if ($makeavailable) {
+    // Make the instance available to the respondents.
+    require_sesskey();
+    \mod_threesixo\api::make_ready($threesixty->id);
+    redirect($PAGE->url, get_string('instancenowready', 'mod_threesixo'), null, \core\output\notification::NOTIFY_SUCCESS);
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(get_string('participants', 'mod_threesixo'), 2);
 
 // Edit items.
 $instanceready = \mod_threesixo\api::is_ready($threesixty->id);
@@ -66,17 +75,8 @@ if ($canedit) {
     if (!$instanceready) {
         // Check if we can make the instance available to the respondents.
         if (\mod_threesixo\api::has_items($threesixty->id)) {
-            if ($makeavailable) {
-                if (\mod_threesixo\api::make_ready($threesixty->id)) {
-                    \core\notification::success(get_string('instancenowready', 'mod_threesixo'));
-                    // Instance is now ready once made available.
-                    $instanceready = true;
-                }
-            } else {
-                $url = $PAGE->url;
-                $url->param('makeavailable', true);
-                echo html_writer::link($url, get_string('makeavailable', 'threesixo'), ['class' => 'btn btn-secondary pull-right']);
-            }
+            $url = new moodle_url($PAGE->url, ['makeavailable' => true, 'sesskey' => sesskey()]);
+            echo html_writer::link($url, get_string('makeavailable', 'threesixo'), ['class' => 'btn btn-secondary pull-right']);
         } else {
             \core\notification::warning(get_string('noitemsyet', 'mod_threesixo'));
         }

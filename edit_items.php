@@ -77,7 +77,7 @@ if (!$instanceready) {
     // Check if we can make the instance available to the respondents.
     if (\mod_threesixo\api::has_items($threesixty->id)) {
         $makeavailableurl = clone $viewurl;
-        $makeavailableurl->param('makeavailable', true);
+        $makeavailableurl->params(['makeavailable' => true, 'sesskey' => sesskey()]);
     }
 }
 
